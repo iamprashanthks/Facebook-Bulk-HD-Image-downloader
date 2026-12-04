@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FB HD Vault — Bulk Photo Downloader Helper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .font-heading {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 antialiased transition-colors duration-200 selection:bg-blue-500/30 selection:text-blue-900 dark:selection:text-blue-200">
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY NAVIGATION BAR                                             -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      
+      <!-- Left: Custom SVG Logo + App Title -->
+      <div class="flex items-center justify-between gap-3">
+        <a href="javascript:void(0)" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="flex items-center gap-3 min-w-0 group">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+              <path d="M12 11v6"></path>
+              <path d="M9.5 14.5L12 17l2.5-2.5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="font-heading font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                FB HD Vault
+              </h1>
+              <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
+                HD Helper
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              Personal Facebook Bulk HD Photo Helper
+            </p>
+          </div>
+        </a>
+
+        <!-- Mobile Quick Theme Toggle -->
+        <button
+          type="button"
+          onclick="toggleTheme()"
+          aria-label="Toggle Theme"
+          class="md:hidden h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5"
+        >
+          <span class="theme-icon">☀️</span>
+        </button>
+      </div>
+
+      <!-- Right: Equal-Sized Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="openGroqModal()"
+          class="h-9 px-3 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+        >
+          <span>🤖</span>
+          <span>Groq AI</span>
+          <span id="groqStatusDot" class="w-2 h-2 rounded-full bg-slate-400" title="API Key Not Set"></span>
+        </button>
+
+        <button
+          type="button"
+          onclick="exportHistoryJSON()"
+          class="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+        >
+          <span>⬇</span>
+          <span>Export JSON</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="document.getElementById('importJsonInput').click()"
+          class="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+        >
+          <span>⬆</span>
+          <span>Import JSON</span>
+        </button>
+        <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importHistoryJSON(event)" />
+
+        <button
+          type="button"
+          onclick="toggleTheme()"
+          class="hidden md:inline-flex h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-xs font-semibold items-center gap-1.5 transition-colors"
+        >
+          <span class="theme-icon">☀️</span>
+          <span class="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WIZARD & HISTORY WORKSPACE                                       -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Step Progress Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <a href="#step1Card" class="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-blue-500/40 shadow-xs">
+        <span class="w-7 h-7 rounded-lg bg-blue-600 text-white font-heading font-bold text-xs flex items-center justify-center flex-shrink-0">1</span>
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-900 dark:text-white truncate">Target &amp; Folder</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">URL &amp; Local Path</p>
+        </div>
+      </a>
+      <a href="#step2Card" class="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 transition-colors">
+        <span class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-heading font-bold text-xs flex items-center justify-center flex-shrink-0">2</span>
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-900 dark:text-white truncate">Lightbox Script</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Extract HD Links</p>
+        </div>
+      </a>
+      <a href="#step3Card" class="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 transition-colors">
+        <span class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-heading font-bold text-xs flex items-center justify-center flex-shrink-0">3</span>
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-900 dark:text-white truncate">Bulk Download</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">PowerShell / Curl</p>
+        </div>
+      </a>
+      <a href="#step4Card" class="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 transition-colors">
+        <span class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-heading font-bold text-xs flex items-center justify-center flex-shrink-0">4</span>
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-900 dark:text-white truncate">Log &amp; History</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Save Collection</p>
+        </div>
+      </a>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- STEP 1: TARGET FACEBOOK PAGE & LOCAL FOLDER SETUP                   -->
+    <!-- =================================================================== -->
+    <section id="step1Card" class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-blue-600 text-white font-heading font-extrabold text-sm flex items-center justify-center flex-shrink-0">
+            01
+          </span>
+          <div>
+            <h2 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">
+              Target Facebook Page &amp; Local Destination Folder
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Paste the Facebook page link and the local folder path where you want all HD images saved.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="aiSuggestBtn"
+          onclick="aiSuggestNaming()"
+          class="h-9 px-3.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto"
+        >
+          <span>✨</span>
+          <span>AI Suggest Prefix &amp; Label</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Facebook Page / Profile URL -->
+        <div class="space-y-1.5">
+          <label for="fbPageUrl" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            1. Facebook Page or Profile URL
+          </label>
+          <input
+            type="url"
+            id="fbPageUrl"
+            placeholder="https://www.facebook.com/profile.php?id=61595749342184&sk=photos"
+            oninput="handleInputsChange()"
+            class="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+          />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Tip: Works with both <code class="font-mono text-blue-600 dark:text-blue-400">profile.php?id=...</code> and <code class="font-mono text-blue-600 dark:text-blue-400">facebook.com/pagename</code> URLs.
+          </p>
+        </div>
+
+        <!-- Local Destination Folder Path -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="localFolderPath" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              2. Paste Your Local Destination Folder Path <span class="text-rose-500">*</span>
+            </label>
+            <button
+              type="button"
+              onclick="copyTextValue(document.getElementById('localFolderPath').value, 'Folder path copied!')"
+              class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              📋 Copy Path
+            </button>
+          </div>
+          <input
+            type="text"
+            id="localFolderPath"
+            value=""
+            placeholder="Paste your local folder path here (e.g. D:\Downloads\My-Wallpapers)"
+            oninput="syncFolderPathInputs('localFolderPath')"
+            class="w-full h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder-slate-400 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+          />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Paste the exact folder path from your PC where <code class="font-mono">facebook_hd_urls.txt</code> is saved and where all HD images should download.
+          </p>
+        </div>
+      </div>
+
+      <!-- Second Row: Collection Label, File Prefix, Est. Count, Delay -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
+        <div class="space-y-1.5">
+          <label for="collectionLabel" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Collection / Page Name
+          </label>
+          <input
+            type="text"
+            id="collectionLabel"
+            placeholder="e.g. Magic World Wallpapers"
+            oninput="handleInputsChange()"
+            class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="filePrefix" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Filename Prefix
+          </label>
+          <input
+            type="text"
+            id="filePrefix"
+            value="wallpaper_HD"
+            placeholder="wallpaper_HD"
+            oninput="handleInputsChange()"
+            class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="estPhotoCount" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Max Photos to Capture
+          </label>
+          <input
+            type="number"
+            id="estPhotoCount"
+            value="350"
+            min="1"
+            max="5000"
+            oninput="handleInputsChange()"
+            class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="stepDelayMs" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Lightbox Step Delay (ms)
+          </label>
+          <input
+            type="number"
+            id="stepDelayMs"
+            value="1300"
+            min="600"
+            max="5000"
+            step="100"
+            oninput="handleInputsChange()"
+            class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-xs sm:text-sm focus:outline-none focus:border-blue-500"
+          />
+        </div>
+      </div>
+
+      <!-- Action Footer for Step 1 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+        <div id="normalizedUrlPreview" class="text-xs text-slate-500 dark:text-slate-400 truncate">
+          Normalized Photos Tab URL: <span class="font-mono text-slate-700 dark:text-slate-300">Enter a Facebook URL above</span>
+        </div>
+
+        <button
+          type="button"
+          onclick="openFacebookPhotosTab()"
+          class="h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-heading font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-colors flex-shrink-0"
+        >
+          <span>Open Photos Page in New Tab</span>
+          <span>↗</span>
+        </button>
+      </div>
+
+      <!-- Interactive Next-Step Prompt Banner (Revealed on Open) -->
+      <div id="step1NextPrompt" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs sm:text-sm space-y-1">
+        <p class="font-bold flex items-center gap-1.5">
+          <span>👉 Next Action on Facebook:</span>
+        </p>
+        <p>
+          In the Facebook tab that just opened, <strong>click the very first photo</strong> so it enlarges into full-screen theater lightbox mode (<code class="font-mono text-xs">facebook.com/photo/?fbid=...</code>), then proceed to <strong>Step 02</strong> below!
+        </p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- STEP 2: AUTOMATED FULL-HD LIGHTBOX CAPTURE SCRIPT                   -->
+    <!-- =================================================================== -->
+    <section id="step2Card" class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-blue-600 text-white font-heading font-extrabold text-sm flex items-center justify-center flex-shrink-0">
+            02
+          </span>
+          <div>
+            <h2 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">
+              Extract Full-HD Lightbox URLs (<code class="font-mono text-sm text-blue-600 dark:text-blue-400">facebook_hd_urls.txt</code>)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Automatically flips through the full-screen theater viewer and exports every uncompressed HD image URL.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="copyTextValue(document.getElementById('consoleScriptBlock').textContent, 'Console script copied! Paste in DevTools Console.')"
+          class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-xs transition-colors self-start sm:self-auto"
+        >
+          <span>📋</span>
+          <span>Copy Console Script</span>
+        </button>
+      </div>
+
+      <!-- 4-Point Mini Checklist -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+          <span class="font-bold text-blue-600 dark:text-blue-400 block mb-0.5">1. Enlarge 1st Photo</span>
+          <span class="text-slate-600 dark:text-slate-400">Click the 1st photo on Facebook so it opens in full-screen lightbox view.</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+          <span class="font-bold text-blue-600 dark:text-blue-400 block mb-0.5">2. Open DevTools</span>
+          <span class="text-slate-600 dark:text-slate-400">Press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[11px]">F12</kbd> (or <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[11px]">Ctrl+Shift+J</kbd>) → <strong>Console</strong> tab.</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+          <span class="font-bold text-blue-600 dark:text-blue-400 block mb-0.5">3. Unlock Pasting</span>
+          <span class="text-slate-600 dark:text-slate-400">Type <code class="font-mono text-amber-600 dark:text-amber-400 font-semibold">allow pasting</code> on your keyboard and press <strong>Enter</strong>.</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+          <span class="font-bold text-blue-600 dark:text-blue-400 block mb-0.5">4. Run &amp; Wait</span>
+          <span class="text-slate-600 dark:text-slate-400">Paste the script below, press <strong>Enter</strong>, and <code class="font-mono">facebook_hd_urls.txt</code> will auto-download.</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Code Box -->
+      <div class="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 text-slate-100">
+        <div class="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+          <span>JavaScript • DevTools Lightbox Auto-Stepper</span>
+          <span id="scriptMetaBadge">Target: 350 photos • Delay: 1300ms</span>
+        </div>
+        <pre id="consoleScriptBlock" class="p-4 text-xs font-mono leading-relaxed overflow-x-auto custom-scrollbar text-emerald-300 select-all"></pre>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- STEP 3: UPLOAD TXT & BULK POWERSHELL DOWNLOADER                     -->
+    <!-- =================================================================== -->
+    <section id="step3Card" class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-4">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-blue-600 text-white font-heading font-extrabold text-sm flex items-center justify-center flex-shrink-0">
+            03
+          </span>
+          <div>
+            <h2 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">
+              Verify Extracted Links &amp; Bulk Download to Folder
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Drop <code class="font-mono text-blue-600 dark:text-blue-400">facebook_hd_urls.txt</code> to verify your captured URL count, then run the PowerShell command in your folder.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+          <button
+            type="button"
+            id="tabPsBtn"
+            onclick="switchShellTab('powershell')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs transition-all"
+          >
+            Windows PowerShell
+          </button>
+          <button
+            type="button"
+            id="tabBashBtn"
+            onclick="switchShellTab('bash')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all"
+          >
+            Mac / Linux Curl
+          </button>
+        </div>
+      </div>
+
+      <!-- Dropzone + URL Inspector -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Upload / Drop TXT -->
+        <div
+          id="txtDropzone"
+          onclick="document.getElementById('hdTxtFileInput').click()"
+          class="lg:col-span-5 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-400 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer bg-slate-50/70 dark:bg-slate-950/60 transition-colors"
+        >
+          <div class="w-11 h-11 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mb-2.5">
+            📄
+          </div>
+          <p class="font-heading font-bold text-sm text-slate-900 dark:text-white">
+            Upload <code class="font-mono text-blue-600 dark:text-blue-400">facebook_hd_urls.txt</code>
+          </p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Click to browse or drag &amp; drop your downloaded <code class="font-mono">.txt</code> file here to count &amp; inspect links.
+          </p>
+          <input type="file" id="hdTxtFileInput" accept=".txt" class="hidden" onchange="handleTxtUpload(event)" />
+        </div>
+
+        <!-- Extracted URL Stats & Preview -->
+        <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 flex flex-col justify-between space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Extracted HD URLs:</span>
+              <span id="parsedUrlCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/25">
+                0 URLs loaded
+              </span>
+            </div>
+            <button
+              type="button"
+              id="downloadCleanedTxtBtn"
+              onclick="downloadCleanedTxt()"
+              class="hidden text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+            >
+              ⬇ Save Cleaned .txt
+            </button>
+          </div>
+
+          <div id="urlPreviewBox" class="h-24 overflow-y-auto custom-scrollbar rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-2.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+            No file loaded yet. Upload <span class="text-slate-700 dark:text-slate-200 font-semibold">facebook_hd_urls.txt</span> after Step 2 completes to inspect the links and auto-fill the photo count.
+          </div>
+        </div>
+      </div>
+
+      <!-- Execution Instructions + Shell Command Box -->
+      <div class="space-y-3.5">
+        <!-- Synced Destination Folder Path Input in Step 3 -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/90 dark:border-slate-800 space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <label for="step3FolderPathInput" class="text-xs font-bold text-slate-800 dark:text-slate-200">
+              📁 Target Folder Path (Where <code class="font-mono text-blue-600 dark:text-blue-400">facebook_hd_urls.txt</code> &amp; Downloaded HD Images Go) <span class="text-rose-500">*</span>
+            </label>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Synced with Step 01</span>
+          </div>
+          <input
+            type="text"
+            id="step3FolderPathInput"
+            value=""
+            placeholder="Paste your folder path here (e.g. D:\Downloads\My-Wallpapers or C:\Users\Name\Pictures\FB)"
+            oninput="syncFolderPathInputs('step3FolderPathInput')"
+            class="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+          />
+        </div>
+
+        <div id="shellInstructionHint" class="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+          <strong>How to run on Windows:</strong> Paste your folder path above, place <code class="font-mono font-bold">facebook_hd_urls.txt</code> inside that folder, open <strong>PowerShell</strong>, and paste &amp; run the command below:
+        </div>
+
+        <div class="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 text-slate-100">
+          <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+            <span id="shellHeaderLabel" class="text-[11px] font-mono text-slate-400">PowerShell • Bulk HD Image Downloader</span>
+            <button
+              type="button"
+              id="copyShellCmdBtn"
+              onclick="copyShellCommandWithValidation()"
+              class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-heading font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span>📋</span>
+              <span id="copyShellBtnLabel">Copy PowerShell Command</span>
+            </button>
+          </div>
+          <pre id="shellCommandBlock" class="p-4 text-xs font-mono leading-relaxed overflow-x-auto custom-scrollbar text-sky-300 select-all whitespace-pre-wrap break-all"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- STEP 4: LOG COMPLETED SESSION TO HISTORY                            -->
+    <!-- =================================================================== -->
+    <section id="step4Card" class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-heading font-extrabold text-sm flex items-center justify-center flex-shrink-0">
+            04
+          </span>
+          <div>
+            <h2 class="font-heading font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">
+              Save Session to Your Download History
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Record this Facebook page, local folder path, and HD image count so you never re-download the same page twice.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="saveCurrentSessionToHistory()"
+          class="h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-colors self-start sm:self-auto"
+        >
+          <span>✅</span>
+          <span>Save to Download History</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SAVED DOWNLOAD HISTORY TABLE                                        -->
+    <!-- =================================================================== -->
+    <section class="bg-white dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <h2 class="font-heading font-extrabold text-lg text-slate-900 dark:text-white">
+            📚 Saved Download History
+          </h2>
+          <span id="historyCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            0
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            id="historySearchInput"
+            oninput="renderHistoryTable()"
+            placeholder="Search page name, URL, or folder..."
+            class="h-9 w-full sm:w-64 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:border-blue-500"
+          />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-950/90 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <th class="py-3 px-4 font-bold">Page / Collection</th>
+              <th class="py-3 px-4 font-bold">Facebook Link</th>
+              <th class="py-3 px-4 font-bold">Local Destination Folder</th>
+              <th class="py-3 px-4 font-bold">HD Photos</th>
+              <th class="py-3 px-4 font-bold">Date</th>
+              <th class="py-3 px-4 font-bold text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-950 py-5 mt-8 transition-colors">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p><strong>FB HD Vault</strong> &bull; Personal Bulk HD Photo Downloader Helper</p>
+      <p>100% Client-Side &bull; LocalStorage + JSON Backup &bull; Ready for GitHub Pages</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- GROQ AI SETTINGS MODAL                                                -->
+  <!-- ===================================================================== -->
+  <div
+    id="groqModalOverlay"
+    onclick="if(event.target === this) closeGroqModal()"
+    class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">🤖</span>
+          <div>
+            <h3 class="font-heading font-extrabold text-base text-slate-900 dark:text-white">Groq AI Settings</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Stored privately in your browser's localStorage</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeGroqModal()"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <label for="groqApiKeyInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Groq API Key (<code class="font-mono">gsk_...</code>)
+        </label>
+        <input
+          type="password"
+          id="groqApiKeyInput"
+          placeholder="gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono text-xs focus:outline-none focus:border-indigo-500"
+        />
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          Automatically detects an active text model on your Groq account when you click <strong>"✨ AI Suggest Prefix &amp; Label"</strong> to generate clean folder names and file prefixes.
+        </p>
+
+        <!-- Live Connection Test Status Box -->
+        <div id="groqTestStatusBox" class="hidden p-3 rounded-xl text-xs font-medium border"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            onclick="clearGroqKey()"
+            class="h-9 px-3 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+          >
+            Remove Key
+          </button>
+          <button
+            type="button"
+            id="testGroqBtn"
+            onclick="testGroqConnection()"
+            class="h-9 px-3 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/80 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-xs font-semibold transition-colors"
+          >
+            ⚡ Test Connection
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="closeGroqModal()"
+            class="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onclick="saveGroqKey()"
+            class="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+          >
+            Save Key
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION                                                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="toastBanner"
+    class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-xs sm:text-sm shadow-xl border border-slate-700 dark:border-slate-200 flex items-center gap-2 transition-all"
+  >
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">Copied to clipboard!</span>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // STORAGE KEYS & INITIAL STATE
+      // =========================================================================
+      const THEME_KEY = "fb_hd_vault_theme_v1";
+      const GROQ_KEY_STORAGE = "fb_hd_groq_key";
+      const HISTORY_STORAGE_KEY = "fb_hd_vault_history_v1";
+
+      let activeShellTab = "powershell";
+      let loadedUrls = [];
+      let toastTimer = null;
+
+      // =========================================================================
+      // THEME MANAGEMENT
+      // =========================================================================
+      function applyTheme(theme) {
+        const html = document.documentElement;
+        if (theme === "dark") {
+          html.classList.add("dark");
+        } else {
+          html.classList.remove("dark");
+        }
+        document.querySelectorAll(".theme-icon").forEach((el) => {
+          el.textContent = theme === "dark" ? "☀️" : "🌙";
+        });
+        document.querySelectorAll(".theme-label").forEach((el) => {
+          el.textContent = theme === "dark" ? "Light" : "Dark";
+        });
+      }
+
+      window.toggleTheme = function () {
+        const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
+      };
+
+      applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+
+      // =========================================================================
+      // TOAST HELPER & CLIPBOARD COPY (iFrame-Safe Fallback)
+      // =========================================================================
+      window.showToast = function (message, icon = "✅") {
+        const toast = document.getElementById("toastBanner");
+        document.getElementById("toastMessage").textContent = message;
+        document.getElementById("toastIcon").textContent = icon;
+        toast.classList.remove("hidden");
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add("hidden");
+        }, 3000);
+      };
+
+      window.copyTextValue = function (text, successMsg = "Copied to clipboard!") {
+        if (!text || !text.trim()) {
+          showToast("Nothing to copy yet!", "⚠️");
+          return;
+        }
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          showToast(successMsg, "📋");
+        } catch (err) {
+          showToast("Copy failed — select text manually.", "❌");
+        }
+        textarea.remove();
+      };
+
+      // =========================================================================
+      // GROQ API SETTINGS & AI NAMING SUGGESTION
+      // =========================================================================
+      function syncGroqStatus() {
+        const key = localStorage.getItem(GROQ_KEY_STORAGE) || "";
+        const dot = document.getElementById("groqStatusDot");
+        if (key.trim().startsWith("gsk_")) {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          dot.title = "Groq API Key Connected";
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-slate-400";
+          dot.title = "Groq API Key Not Set";
+        }
+      }
+
+      window.openGroqModal = function () {
+        document.getElementById("groqApiKeyInput").value = localStorage.getItem(GROQ_KEY_STORAGE) || "";
+        document.getElementById("groqModalOverlay").classList.remove("hidden");
+      };
+
+      window.closeGroqModal = function () {
+        document.getElementById("groqModalOverlay").classList.add("hidden");
+      };
+
+      window.saveGroqKey = function () {
+        const val = document.getElementById("groqApiKeyInput").value.trim();
+        if (val) {
+          localStorage.setItem(GROQ_KEY_STORAGE, val);
+          showToast("Groq API key saved locally!", "🤖");
+        } else {
+          localStorage.removeItem(GROQ_KEY_STORAGE);
+          showToast("Groq API key cleared.", "ℹ️");
+        }
+        syncGroqStatus();
+        closeGroqModal();
+      };
+
+      window.clearGroqKey = function () {
+        localStorage.removeItem(GROQ_KEY_STORAGE);
+        document.getElementById("groqApiKeyInput").value = "";
+        syncGroqStatus();
+        showToast("Groq API key removed.", "🗑️");
+      };
+
+      window.aiSuggestNaming = async function () {
+        const apiKey = (localStorage.getItem(GROQ_KEY_STORAGE) || "").trim();
+        const fbUrl = document.getElementById("fbPageUrl").value.trim();
+        const currentLabel = document.getElementById("collectionLabel").value.trim();
+
+        if (!apiKey) {
+          openGroqModal();
+          showToast("Add your Groq API key first to use AI suggestions.", "🤖");
+          return;
+        }
+
+        if (!fbUrl && !currentLabel) {
+          showToast("Paste a Facebook URL or Collection Name first.", "⚠️");
+          return;
+        }
+
+        const btn = document.getElementById("aiSuggestBtn");
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span>⏳</span><span>Thinking...</span>`;
+
+        try {
+          const prompt = `Given this Facebook page URL or topic: "${fbUrl || currentLabel}" (extra context: "${currentLabel}"), suggest a clean Collection Title, a clean Windows folder name (no illegal Windows path characters like \\ / : * ? " < > |), and a short filename prefix (letters, numbers, underscores only). Respond ONLY in JSON with keys: "collectionTitle", "folderName", "filePrefix".`;
+
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${apiKey}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: "llama-3.1-8b-instant",
+              messages: [{ role: "user", content: prompt }],
+              response_format: { type: "json_object" },
+              temperature: 0.3
+            })
+          });
+
+          if (!res.ok) throw new Error(`Groq API error (${res.status})`);
+          const data = await res.json();
+          const parsed = JSON.parse(data.choices[0].message.content);
+
+          if (parsed.collectionTitle) {
+            document.getElementById("collectionLabel").value = parsed.collectionTitle;
+          }
+          if (parsed.filePrefix) {
+            document.getElementById("filePrefix").value = parsed.filePrefix.replace(/[^a-zA-Z0-9_-]/g, "_");
+          }
+          if (parsed.folderName) {
+            const currentPath = document.getElementById("localFolderPath").value.trim();
+            const baseDir = currentPath.includes("\\")
+              ? currentPath.slice(0, currentPath.lastIndexOf("\\"))
+              : "D:\\4. Downloads";
+            document.getElementById("localFolderPath").value = `${baseDir}\\${parsed.folderName}`;
+          }
+
+          handleInputsChange();
+          showToast("AI updated collection label, folder path & prefix!", "✨");
+        } catch (err) {
+          showToast(err.message || "AI suggestion failed.", "❌");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+        }
+      };
+
+      // =========================================================================
+      // URL NORMALIZATION & DYNAMIC SCRIPT / COMMAND GENERATORS
+      // =========================================================================
+      function normalizeFacebookPhotosUrl(rawUrl) {
+        if (!rawUrl) return "";
+        let url = rawUrl.trim();
+        if (!/^https?:\/\//i.test(url)) {
+          url = "https://" + url;
+        }
+        try {
+          const u = new URL(url);
+          if (u.pathname.includes("profile.php")) {
+            if (!u.searchParams.has("sk")) {
+              u.searchParams.set("sk", "photos");
+            }
+            return u.toString();
+          }
+          if (!u.pathname.includes("/photos") && !u.pathname.includes("/photo")) {
+            u.pathname = u.pathname.replace(/\/+$/, "") + "/photos";
+          }
+          return u.toString();
+        } catch (_) {
+          return url;
+        }
+      }
+
+      window.openFacebookPhotosTab = function () {
+        const raw = document.getElementById("fbPageUrl").value.trim();
+        if (!raw) {
+          showToast("Please paste a Facebook Page or Profile URL first.", "⚠️");
+          document.getElementById("fbPageUrl").focus();
+          return;
+        }
+        const targetUrl = normalizeFacebookPhotosUrl(raw);
+        document.getElementById("fbPageUrl").value = targetUrl;
+        handleInputsChange();
+        document.getElementById("step1NextPrompt").classList.remove("hidden");
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      };
+
+      function buildConsoleScript(totalPhotos, delayMs) {
+        return `(async () => {
+  const hdUrls = new Set();
+  const totalPhotos = ${totalPhotos};
+  let stagnantRounds = 0;
+
+  console.log("Starting HD Lightbox Capture... Keep this tab active!");
+
+  for (let i = 0; i < totalPhotos + 20; i++) {
+    const imgs = Array.from(document.querySelectorAll('img'))
+      .filter(img => img.src && img.src.includes('scontent') && img.naturalWidth >= 500)
+      .sort((a, b) => (b.naturalWidth * b.naturalHeight) - (a.naturalWidth * a.naturalHeight));
+
+    const prevCount = hdUrls.size;
+    if (imgs.length > 0) {
+      hdUrls.add(imgs[0].src);
+      if (hdUrls.size > prevCount) {
+        stagnantRounds = 0;
+        console.log(\`[\${hdUrls.size}/\${totalPhotos}] Captured HD (\${imgs[0].naturalWidth}x\${imgs[0].naturalHeight})\`);
+      } else {
+        stagnantRounds++;
+      }
+    } else {
+      stagnantRounds++;
+    }
+
+    if (hdUrls.size >= totalPhotos || stagnantRounds >= 8) break;
+
+    const nextBtn = document.querySelector('[aria-label="Next photo"], [aria-label="Next"]');
+    if (nextBtn) {
+      nextBtn.click();
+    } else {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, bubbles: true }));
+    }
+
+    await new Promise(r => setTimeout(r, ${delayMs}));
+  }
+
+  const finalUrls = [...hdUrls];
+  console.log(\`Done! Captured \${finalUrls.length} full-HD image URLs.\`);
+
+  const blob = new Blob([finalUrls.join('\\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'facebook_hd_urls.txt';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+})();`;
+      }
+
+      function buildPowerShellCommand(folderPath, prefix) {
+        const cleanFolder = (folderPath || "D:\\4. Downloads\\FB_HD_Photos").replace(/"/g, "");
+        const cleanPrefix = (prefix || "photo_HD").replace(/[^a-zA-Z0-9_-]/g, "_");
+        return `cd "${cleanFolder}"; $i=1; Get-Content "facebook_hd_urls.txt" | Where-Object { $_ -match "^https?://" } | ForEach-Object { $out = "${cleanPrefix}_{0:D3}.jpg" -f $i; Write-Host "Downloading $out..."; try { Invoke-WebRequest -Uri $_ -OutFile $out -UseBasicParsing } catch { Write-Warning "Skipped line $i" }; $i++ }; Write-Host "All $($i-1) HD photos downloaded to ${cleanFolder}!" -ForegroundColor Green`;
+      }
+
+      function buildBashCommand(folderPath, prefix) {
+        const cleanFolder = (folderPath || "~/Downloads/FB_HD_Photos").replace(/"/g, "");
+        const cleanPrefix = (prefix || "photo_HD").replace(/[^a-zA-Z0-9_-]/g, "_");
+        return `cd "${cleanFolder}" && i=1; while IFS= read -r url; do [[ "$url" =~ ^https?:// ]] && printf -v out "${cleanPrefix}_%03d.jpg" "$i" && echo "Downloading $out..." && curl -sL "$url" -o "$out" && ((i++)); done < facebook_hd_urls.txt && echo "Done! Downloaded $((i-1)) HD photos."`;
+      }
+
+      window.switchShellTab = function (tab) {
+        activeShellTab = tab;
+        const psBtn = document.getElementById("tabPsBtn");
+        const bashBtn = document.getElementById("tabBashBtn");
+        const hint = document.getElementById("shellInstructionHint");
+        const header = document.getElementById("shellHeaderLabel");
+        const folder = document.getElementById("localFolderPath").value.trim() || "D:\\4. Downloads\\FB_HD_Photos";
+
+        if (tab === "powershell") {
+          psBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs transition-all";
+          bashBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all";
+          header.textContent = "PowerShell • Bulk HD Image Downloader";
+          hint.innerHTML = `<strong>How to run on Windows:</strong> Move <code class="font-mono font-bold">facebook_hd_urls.txt</code> into <code class="font-mono text-blue-700 dark:text-blue-300">${escapeHtml(folder)}</code>, click the File Explorer address bar, type <code class="font-mono font-bold">powershell</code>, press <strong>Enter</strong>, and paste &amp; run:`;
+        } else {
+          bashBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs transition-all";
+          psBtn.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all";
+          header.textContent = "Bash / Zsh • Bulk HD Image Downloader";
+          hint.innerHTML = `<strong>How to run on Mac / Linux:</strong> Place <code class="font-mono font-bold">facebook_hd_urls.txt</code> inside <code class="font-mono text-blue-700 dark:text-blue-300">${escapeHtml(folder)}</code>, open Terminal, and run:`;
+        }
+        handleInputsChange();
+      };
+
+      window.handleInputsChange = function () {
+        const rawUrl = document.getElementById("fbPageUrl").value.trim();
+        const normalized = normalizeFacebookPhotosUrl(rawUrl);
+        const folderPath = document.getElementById("localFolderPath").value.trim();
+        const prefix = document.getElementById("filePrefix").value.trim() || "wallpaper_HD";
+        const totalPhotos = Math.max(1, parseInt(document.getElementById("estPhotoCount").value || "350", 10));
+        const delayMs = Math.max(500, parseInt(document.getElementById("stepDelayMs").value || "1300", 10));
+
+        document.getElementById("normalizedUrlPreview").innerHTML = normalized
+          ? `Normalized Photos Tab URL: <span class="font-mono text-blue-600 dark:text-blue-400">${escapeHtml(normalized)}</span>`
+          : `Normalized Photos Tab URL: <span class="font-mono text-slate-700 dark:text-slate-300">Enter a Facebook URL above</span>`;
+
+        document.getElementById("scriptMetaBadge").textContent = `Target: ${totalPhotos} photos • Delay: ${delayMs}ms`;
+        document.getElementById("consoleScriptBlock").textContent = buildConsoleScript(totalPhotos, delayMs);
+
+        const inlineFolder = document.getElementById("inlineFolderPreview");
+        if (inlineFolder) inlineFolder.textContent = folderPath || "D:\\4. Downloads\\FB_HD_Photos";
+
+        document.getElementById("shellCommandBlock").textContent =
+          activeShellTab === "powershell"
+            ? buildPowerShellCommand(folderPath, prefix)
+            : buildBashCommand(folderPath, prefix);
+      };
+
+      // =========================================================================
+      // TXT FILE UPLOAD & DRAG-AND-DROP HANDLER
+      // =========================================================================
+      function processTxtContent(text) {
+        const lines = text
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => /^https?:\/\//i.test(l));
+
+        loadedUrls = [...new Set(lines)];
+        const badge = document.getElementById("parsedUrlCountBadge");
+        const preview = document.getElementById("urlPreviewBox");
+        const dlBtn = document.getElementById("downloadCleanedTxtBtn");
+
+        badge.textContent = `${loadedUrls.length} valid HD URLs`;
+        if (loadedUrls.length > 0) {
+          document.getElementById("estPhotoCount").value = loadedUrls.length;
+          handleInputsChange();
+          dlBtn.classList.remove("hidden");
+          preview.innerHTML = loadedUrls
+            .slice(0, 15)
+            .map((u, idx) => `<div class="truncate py-0.5"><span class="text-slate-400 mr-1.5">${idx + 1}.</span>${escapeHtml(u)}</div>`)
+            .join("") + (loadedUrls.length > 15 ? `<div class="pt-1 text-blue-500 font-semibold">... + ${loadedUrls.length - 15} more HD URLs</div>` : "");
+          showToast(`Loaded ${loadedUrls.length} unique HD image URLs!`, "📄");
+        } else {
+          dlBtn.classList.add("hidden");
+          preview.textContent = "No valid https:// image links found in this file.";
+          showToast("No valid URLs found in file.", "⚠️");
+        }
+      }
+
+      window.handleTxtUpload = function (event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => processTxtContent(e.target.result);
+        reader.readAsText(file);
+        event.target.value = "";
+      };
+
+      window.downloadCleanedTxt = function () {
+        if (loadedUrls.length === 0) return;
+        const blob = new Blob([loadedUrls.join("\n")], { type: "text/plain" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "facebook_hd_urls.txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+
+      // Drag and drop wiring
+      const dropzone = document.getElementById("txtDropzone");
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("border-blue-500", "bg-blue-500/5");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("border-blue-500", "bg-blue-500/5");
+        });
+      });
+      dropzone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (ev) => processTxtContent(ev.target.result);
+          reader.readAsText(file);
+        }
+      });
+
+      // =========================================================================
+      // HISTORY MANAGEMENT & JSON IMPORT / EXPORT
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function getHistoryList() {
+        try {
+          const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveHistoryList(list) {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list));
+        renderHistoryTable();
+      }
+
+      window.saveCurrentSessionToHistory = function () {
+        const pageUrl = document.getElementById("fbPageUrl").value.trim();
+        const folderPath = document.getElementById("localFolderPath").value.trim();
+        const label = document.getElementById("collectionLabel").value.trim() || "Untitled Facebook Gallery";
+        const prefix = document.getElementById("filePrefix").value.trim() || "wallpaper_HD";
+        const photoCount = loadedUrls.length > 0
+          ? loadedUrls.length
+          : Math.max(1, parseInt(document.getElementById("estPhotoCount").value || "0", 10));
+
+        if (!pageUrl && !folderPath) {
+          showToast("Enter a Facebook URL or Destination Folder first!", "⚠️");
+          return;
+        }
+
+        const list = getHistoryList();
+        const entry = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          label,
+          pageUrl: pageUrl || "—",
+          folderPath: folderPath || "—",
+          prefix,
+          photoCount,
+          date: new Date().toLocaleDateString("en-IN", {
+            year: "numeric",
+            month: "short",
+            day: "2-digit"
+          })
+        };
+
+        list.unshift(entry);
+        saveHistoryList(list);
+        showToast("Collection saved to Download History!", "✅");
+      };
+
+      window.loadHistoryItem = function (id) {
+        const item = getHistoryList().find((x) => x.id === id);
+        if (!item) return;
+        if (item.pageUrl && item.pageUrl !== "—") {
+          document.getElementById("fbPageUrl").value = item.pageUrl;
+        }
+        if (item.folderPath && item.folderPath !== "—") {
+          document.getElementById("localFolderPath").value = item.folderPath;
+          document.getElementById("step3FolderPathInput").value = item.folderPath;
+        }
+        if (item.label) document.getElementById("collectionLabel").value = item.label;
+        if (item.prefix) document.getElementById("filePrefix").value = item.prefix;
+        if (item.photoCount) document.getElementById("estPhotoCount").value = item.photoCount;
+
+        handleInputsChange();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast(`Loaded "${item.label}" into wizard!`, "📂");
+      };
+
+      window.deleteHistoryItem = function (id) {
+        const updated = getHistoryList().filter((x) => x.id !== id);
+        saveHistoryList(updated);
+        showToast("History entry removed.", "🗑️");
+      };
+
+      window.renderHistoryTable = function () {
+        const tbody = document.getElementById("historyTableBody");
+        const badge = document.getElementById("historyCountBadge");
+        const query = (document.getElementById("historySearchInput")?.value || "").trim().toLowerCase();
+
+        const all = getHistoryList();
+        if (badge) badge.textContent = String(all.length);
+
+        const filtered = query
+          ? all.filter((item) =>
+              (item.label || "").toLowerCase().includes(query) ||
+              (item.pageUrl || "").toLowerCase().includes(query) ||
+              (item.folderPath || "").toLowerCase().includes(query)
+            )
+          : all;
+
+        if (!tbody) return;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-8 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                ${all.length === 0
+                  ? 'No saved collections yet. Complete Steps 1–3 and click <strong>"Save to Download History"</strong> above.'
+                  : 'No saved collections match your search filter.'}
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((item) => {
+            const safeUrl = item.pageUrl && item.pageUrl !== "—" ? escapeHtml(item.pageUrl) : "";
+            return `
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                <td class="py-3 px-4 font-semibold text-slate-900 dark:text-white">
+                  <div>${escapeHtml(item.label)}</div>
+                  <div class="text-[11px] font-mono text-slate-400">${escapeHtml(item.prefix || "wallpaper_HD")}_001.jpg</div>
+                </td>
+                <td class="py-3 px-4 max-w-[210px] truncate">
+                  ${safeUrl
+                    ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono text-xs">${safeUrl}</a>`
+                    : `<span class="text-slate-400">—</span>`}
+                </td>
+                <td class="py-3 px-4 max-w-[230px]">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono text-xs text-slate-700 dark:text-slate-300 truncate">${escapeHtml(item.folderPath)}</span>
+                    ${item.folderPath && item.folderPath !== "—"
+                      ? `<button type="button" onclick="copyTextValue(${JSON.stringify(item.folderPath)}, 'Folder path copied!')" class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex-shrink-0" title="Copy Path">📋</button>`
+                      : ""}
+                  </div>
+                </td>
+                <td class="py-3 px-4">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                    ${Number(item.photoCount) || 0} HD
+                  </span>
+                </td>
+                <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                  ${escapeHtml(item.date || "")}
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                  <button
+                    type="button"
+                    onclick="loadHistoryItem('${escapeHtml(item.id)}')"
+                    class="px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-semibold text-xs transition-colors"
+                  >
+                    Load
+                  </button>
+                  <button
+                    type="button"
+                    onclick="deleteHistoryItem('${escapeHtml(item.id)}')"
+                    class="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-semibold text-xs transition-colors"
+                    title="Delete"
+                  >
+                    ✕
+                  </button>
+                </td>
+              </tr>`;
+          })
+          .join("");
+      };
+
+      window.exportHistoryJSON = function () {
+        const data = {
+          app: "FB HD Vault",
+          exportedAt: new Date().toISOString(),
+          history: getHistoryList()
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `fb-hd-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast("History backup exported as JSON!", "⬇");
+      };
+
+      window.importHistoryJSON = function (event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const incoming = Array.isArray(parsed) ? parsed : parsed.history;
+            if (!Array.isArray(incoming)) {
+              throw new Error("Invalid JSON backup structure.");
+            }
+            const existing = getHistoryList();
+            const existingIds = new Set(existing.map((x) => x.id));
+            const merged = [
+              ...incoming.filter((x) => x && !existingIds.has(x.id)),
+              ...existing
+            ];
+            saveHistoryList(merged);
+            showToast(`Imported ${incoming.length} history record(s)!`, "⬆");
+          } catch (err) {
+            showToast(`Import failed: ${err.message}`, "❌");
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = "";
+      };
+
+      // =========================================================================
+      // GROQ API SETTINGS, DYNAMIC MODEL DISCOVERY, TEST & AI NAMING SUGGESTION
+      // =========================================================================
+      const GROQ_PREFERRED_MODELS = [
+        "llama-3.1-8b-instant",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
+        "llama-3.3-70b-versatile",
+        "gemma2-9b-it",
+        "mixtral-8x7b-32768"
+      ];
+
+      function sanitizeGroqKey(raw) {
+        return String(raw || "").replace(/\s+/g, "").trim();
+      }
+
+      function getCleanGroqKey() {
+        const stored = localStorage.getItem(GROQ_KEY_STORAGE) || "";
+        const cleaned = sanitizeGroqKey(stored);
+        if (cleaned !== stored) {
+          if (cleaned) localStorage.setItem(GROQ_KEY_STORAGE, cleaned);
+          else localStorage.removeItem(GROQ_KEY_STORAGE);
+        }
+        return cleaned;
+      }
+
+      async function resolveActiveGroqModel(apiKey) {
+        const res = await fetch("https://api.groq.com/openai/v1/models", {
+          method: "GET",
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json"
+          }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Unable to fetch Groq models (HTTP ${res.status})`);
+        }
+        const availableIds = (data.data || [])
+          .map((m) => m.id)
+          .filter((id) => !/whisper|tts|guard|vision|embed/i.test(id));
+
+        if (availableIds.length === 0) {
+          throw new Error("No chat models are enabled on this Groq API key.");
+        }
+
+        for (const preferred of GROQ_PREFERRED_MODELS) {
+          if (availableIds.includes(preferred)) return preferred;
+        }
+        return availableIds[0];
+      }
+
+      function syncGroqStatus() {
+        const key = getCleanGroqKey();
+        const dot = document.getElementById("groqStatusDot");
+        if (key.startsWith("gsk_") && key.length > 20) {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          dot.title = "Groq API Key Connected";
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-slate-400";
+          dot.title = "Groq API Key Not Set";
+        }
+      }
+
+      window.openGroqModal = function () {
+        document.getElementById("groqApiKeyInput").value = getCleanGroqKey();
+        const statusBox = document.getElementById("groqTestStatusBox");
+        statusBox.classList.add("hidden");
+        statusBox.textContent = "";
+        document.getElementById("groqModalOverlay").classList.remove("hidden");
+      };
+
+      window.closeGroqModal = function () {
+        document.getElementById("groqModalOverlay").classList.add("hidden");
+      };
+
+      window.saveGroqKey = function () {
+        const val = sanitizeGroqKey(document.getElementById("groqApiKeyInput").value);
+        document.getElementById("groqApiKeyInput").value = val;
+        if (val) {
+          localStorage.setItem(GROQ_KEY_STORAGE, val);
+          showToast("Groq API key saved locally!", "🤖");
+        } else {
+          localStorage.removeItem(GROQ_KEY_STORAGE);
+          showToast("Groq API key cleared.", "ℹ️");
+        }
+        syncGroqStatus();
+        closeGroqModal();
+      };
+
+      window.clearGroqKey = function () {
+        localStorage.removeItem(GROQ_KEY_STORAGE);
+        document.getElementById("groqApiKeyInput").value = "";
+        const statusBox = document.getElementById("groqTestStatusBox");
+        statusBox.classList.add("hidden");
+        syncGroqStatus();
+        showToast("Groq API key removed.", "🗑️");
+      };
+
+      window.testGroqConnection = async function () {
+        const inputVal = sanitizeGroqKey(document.getElementById("groqApiKeyInput").value);
+        document.getElementById("groqApiKeyInput").value = inputVal;
+        const statusBox = document.getElementById("groqTestStatusBox");
+        const testBtn = document.getElementById("testGroqBtn");
+
+        if (!inputVal) {
+          statusBox.className = "p-3 rounded-xl text-xs font-medium border bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-200";
+          statusBox.textContent = "⚠️ Please paste your Groq API key (gsk_...) above before testing.";
+          statusBox.classList.remove("hidden");
+          return;
+        }
+
+        const origText = testBtn.textContent;
+        testBtn.disabled = true;
+        testBtn.textContent = "⏳ Testing...";
+        statusBox.className = "p-3 rounded-xl text-xs font-medium border bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300";
+        statusBox.textContent = "Discovering available models on your Groq account...";
+        statusBox.classList.remove("hidden");
+
+        try {
+          const activeModel = await resolveActiveGroqModel(inputVal);
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${inputVal}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: activeModel,
+              messages: [{ role: "user", content: "Reply with OK" }],
+              max_tokens: 5,
+              temperature: 0
+            })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data?.error?.message || `HTTP ${res.status} error`);
+          }
+
+          localStorage.setItem(GROQ_KEY_STORAGE, inputVal);
+          syncGroqStatus();
+          statusBox.className = "p-3 rounded-xl text-xs font-semibold border bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300";
+          statusBox.textContent = `✅ Connected! Auto-selected "${activeModel}" on your account and saved your key.`;
+        } catch (err) {
+          statusBox.className = "p-3 rounded-xl text-xs font-medium border bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300";
+          statusBox.textContent = `❌ Connection Failed: ${err.message}`;
+        } finally {
+          testBtn.disabled = false;
+          testBtn.textContent = origText;
+        }
+      };
+
+      window.aiSuggestNaming = async function () {
+        const apiKey = getCleanGroqKey();
+        const fbUrl = document.getElementById("fbPageUrl").value.trim();
+        const currentLabel = document.getElementById("collectionLabel").value.trim();
+
+        if (!apiKey) {
+          openGroqModal();
+          showToast("Add & test your Groq API key first to use AI suggestions.", "🤖");
+          return;
+        }
+
+        if (!fbUrl && !currentLabel) {
+          showToast("Paste a Facebook URL or Collection Name first.", "⚠️");
+          return;
+        }
+
+        const btn = document.getElementById("aiSuggestBtn");
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span>⏳</span><span>Thinking...</span>`;
+
+        try {
+          const activeModel = await resolveActiveGroqModel(apiKey);
+          const prompt = `Given this Facebook page URL or topic: "${fbUrl || currentLabel}" (extra context: "${currentLabel}"), suggest a clean Collection Title, a clean folder name (no illegal Windows path characters like \\ / : * ? " < > |), and a short filename prefix (letters, numbers, underscores only). Respond ONLY with valid JSON containing keys: "collectionTitle", "folderName", "filePrefix".`;
+
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${apiKey}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: activeModel,
+              messages: [{ role: "user", content: prompt }],
+              response_format: { type: "json_object" },
+              temperature: 0.3
+            })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data?.error?.message || `Groq API error (${res.status})`);
+          }
+
+          const parsed = JSON.parse(data.choices[0].message.content);
+
+          if (parsed.collectionTitle) {
+            document.getElementById("collectionLabel").value = parsed.collectionTitle;
+          }
+          if (parsed.filePrefix) {
+            document.getElementById("filePrefix").value = parsed.filePrefix.replace(/[^a-zA-Z0-9_-]/g, "_");
+          }
+          if (parsed.folderName) {
+            const currentPath = document.getElementById("localFolderPath").value.trim();
+            if (currentPath.includes("\\") || currentPath.includes("/")) {
+              const sep = currentPath.includes("\\") ? "\\" : "/";
+              const baseDir = currentPath.slice(0, currentPath.lastIndexOf(sep));
+              const updatedPath = `${baseDir}${sep}${parsed.folderName}`;
+              document.getElementById("localFolderPath").value = updatedPath;
+              document.getElementById("step3FolderPathInput").value = updatedPath;
+            }
+          }
+
+          handleInputsChange();
+          showToast(`AI (${activeModel}) updated label & filename prefix!`, "✨");
+        } catch (err) {
+          showToast(`Groq Error: ${err.message}`, "❌");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+        }
+      };
+
+      // =========================================================================
+      // SYNCED FOLDER PATH INPUTS & VALIDATED COMMAND COPYING
+      // =========================================================================
+      window.syncFolderPathInputs = function (sourceId) {
+        const val = document.getElementById(sourceId).value;
+        const otherId = sourceId === "localFolderPath" ? "step3FolderPathInput" : "localFolderPath";
+        document.getElementById(otherId).value = val;
+        handleInputsChange();
+      };
+
+      window.copyShellCommandWithValidation = function () {
+        const folderPath = document.getElementById("step3FolderPathInput").value.trim();
+        if (!folderPath) {
+          showToast("Please paste your local destination folder path first!", "⚠️");
+          const input = document.getElementById("step3FolderPathInput");
+          input.focus();
+          input.classList.add("ring-2", "ring-rose-500/50", "border-rose-500");
+          setTimeout(() => {
+            input.classList.remove("ring-2", "ring-rose-500/50", "border-rose-500");
+          }, 2500);
+          return;
+        }
+
+        const cmd = document.getElementById("shellCommandBlock").textContent;
+        const label = activeShellTab === "powershell"
+          ? "PowerShell command copied! Paste & run in PowerShell."
+          : "Terminal command copied! Paste & run in Terminal.";
+        copyTextValue(cmd, label);
+      };
+
+      // =========================================================================
+      // INITIALIZE APP ON LOAD
+      // =========================================================================
+      syncGroqStatus();
+      handleInputsChange();
+      renderHistoryTable();
+    })();
+  </script>
+</body>
+</html>
